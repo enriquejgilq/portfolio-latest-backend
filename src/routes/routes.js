@@ -4,15 +4,17 @@ import { getAllExperience,postExperience } from '../controllers/experience.contr
 import { getVisits } from '../controllers/visits.controller.js'
 
 
+import { authRequired } from '../middleware/auth.middleware.js';
+
 const router = Router()
 router.get('/getPortfolio', getPortfolio)
 router.get('/getAllPortfolio', getAllPortfolio);
 router.get('/searchPortfolio', searchPortfolio);
 router.get('/searchById', searchById);
-router.post('/createMultiplePortfolios', createMultiplePortfolios);
+router.post('/createMultiplePortfolios', authRequired, createMultiplePortfolios);
 
 router.get('/getAllExperience', getAllExperience);
-router.post('/postExperience', postExperience);
+router.post('/postExperience', authRequired, postExperience);
 router.get("/visits", getVisits);
 
 export default router

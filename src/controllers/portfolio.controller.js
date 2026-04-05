@@ -1,15 +1,25 @@
 import Portfolio from "../models/portfolio.model.js";
+import { User } from "../models/user.model.js";
 import Fuse from 'fuse.js';
+
 export const getPortfolio = async (req, res) => {
-    const { query, technology } = req.query;
-    console.log('Received query:', query, 'Received technology:', technology); // Registra los parámetros
+    const { query, technology, username } = req.query;
+    console.log('Received query:', query, 'Received technology:', technology);
 
     try {
          if (!query) {
             return res.status(400).json({ message: 'Query parameter is required.' });
         }
 
+        let ownerFilter = {};
+        if (username) {
+            const user = await User.findOne({ username });
+            if (!user) return res.status(404).json({ message: 'User not found' });
+            ownerFilter = { owner: user._id };
+        }
+
          const conditions = {
+            ...ownerFilter,
             $or: [
                 { name: { $regex: query, $options: 'i' } },         
                 { description: { $regex: query, $options: 'i' } }  
@@ -31,6 +41,7 @@ export const getPortfolio = async (req, res) => {
         // Si no hay resultados, busca coincidencias más parecidas
         if (projects.length === 0) {
             const similarConditions = {
+                ...ownerFilter,
                 $or: [
                     { name: { $regex: query, $options: 'i' } },
                     { description: { $regex: query, $options: 'i' } }
@@ -54,7 +65,15 @@ export const getPortfolio = async (req, res) => {
 
 export const getAllPortfolio = async (req, res) => {
     try {
-        const results = await Portfolio.find();  
+        const { username } = req.query;
+        let queryFilter = {};
+        if (username) {
+            const user = await User.findOne({ username });
+            if (!user) return res.status(404).json({ message: 'User not found' });
+            queryFilter.owner = user._id;
+        }
+
+        const results = await Portfolio.find(queryFilter);  
         res.json({ results });
     } catch (error) {
         res.status(500).json({ error: 'Error al obtener los resultados' });
@@ -72,11 +91,18 @@ const getSuggestions = async (query) => {
 };
 
 export const searchPortfolio = async (req, res) => {
-    const { query, page = 1, limit = 10 } = req.query;
+    const { query, page = 1, limit = 10, username } = req.query;
 
     try {
-        const allData = await Portfolio.find().lean();
-        console.log('All data:', allData);
+        let queryFilter = {};
+        if (username) {
+            const user = await User.findOne({ username });
+            if (!user) return res.status(404).json({ message: 'User not found' });
+            queryFilter.owner = user._id;
+        }
+
+        const allData = await Portfolio.find(queryFilter).lean();
+        console.log('All data length:', allData.length);
        
         const options = {
             keys: ['name', 'description', 'technology', 'images','works'],
@@ -150,7 +176,8 @@ export const createMultiplePortfolios = async (req, res) => {
                 name: portfolio.name,
                 description: portfolio.description,
                 technology: portfolio.technology,
-                images: portfolio.images || []
+                images: portfolio.images || [],
+                owner: req.user.id
             };
         }).filter(Boolean);  
 

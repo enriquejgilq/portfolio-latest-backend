@@ -8,6 +8,7 @@ const experienceSchema = new mongoose.Schema({
     endDate: { type: Date, required: false, default: null },
     description :{ type: Array, required: true },
     location: { type: String, required: true },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
 });
 
 const Experience = mongoose.model('Experience', experienceSchema);

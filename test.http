@@ -1,0 +1,114 @@
+@baseUrl = http://localhost:3000/api
+@username = demo_user
+
+### ========================================
+### 1. USER AUTHENTICATION
+### ========================================
+
+### 1a. Registrar un nuevo usuario
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "email": "demo@example.com",
+  "password": "password123",
+  "layout_type": "Instagram"
+}
+
+### 1b. Iniciar Sesión (Se guardará la cookie automáticamente si usas REST Client)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "password123"
+}
+
+### 1c. Ver Perfil (Requiere Auth Cookie)
+GET {{baseUrl}}/auth/profile
+
+### 1d. Ver Perfil Público de un Usuario (No requiere Cookie)
+GET {{baseUrl}}/auth/public/{{username}}
+
+### 1e. Actualizar Perfil Completo (Requiere Auth Cookie)
+PUT {{baseUrl}}/auth/profile
+Content-Type: application/json
+
+{
+  "username": "demo_user_updated",
+  "email": "demo_updated@example.com",
+  "layout_type": "Twitter"
+}
+
+
+### ========================================
+### 2. PORTFOLIO
+### ========================================
+
+### 2a. Crear Portafolios (Requiere Auth Cookie)
+POST {{baseUrl}}/createMultiplePortfolios
+Content-Type: application/json
+
+[
+  {
+    "name": "E-Commerce App",
+    "description": "Una tienda virtual completa",
+    "technology": ["React", "Node", "MongoDB"]
+  },
+  {
+    "name": "Blog Personal",
+    "description": "Un blog estático escrito en markdown",
+    "technology": ["NextJS", "Tailwind"]
+  }
+]
+
+### 2b. Buscar Portafolios Global (Pasar username del dueño)
+GET {{baseUrl}}/getAllPortfolio?username={{username}}
+
+### 2c. Búsqueda Difusa tipo Fuse.js (Similar a Google)
+GET {{baseUrl}}/searchPortfolio?query=tienda&username={{username}}
+
+### 2d. Obtener Portafolios (Filtro normal)
+GET {{baseUrl}}/getPortfolio?query=blog&username={{username}}
+
+
+### ========================================
+### 3. EXPERIENCIAS
+### ========================================
+
+### 3a. Añadir Experiencias (Requiere Auth Cookie)
+POST {{baseUrl}}/postExperience
+Content-Type: application/json
+
+{
+  "experience": [
+    {
+      "company": "Tech Corp",
+      "position": "Backend Developer",
+      "typePosition": "Full-Time",
+      "startDate": "2023-01-01",
+      "description": ["Creé APIs", "Mantuve bases de datos"],
+      "location": "Remoto"
+    }
+  ]
+}
+
+### 3b. Obtener Experiencias del Usuario
+GET {{baseUrl}}/getAllExperience?username={{username}}
+
+
+### ========================================
+### 4. VISITAS
+### ========================================
+
+### 4a. Registrar / Obtener Visitas del Usuario
+GET {{baseUrl}}/visits?username={{username}}
+
+
+### ========================================
+### 5. CERRAR SESIÓN
+### ========================================
+
+### 5a. Cerrar Sesión (Borra la Cookie)
+POST {{baseUrl}}/auth/logout

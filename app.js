@@ -19,9 +19,12 @@ if (process.env.NODE_ENV === 'production') {
     app.use(cors({ origin: process.env.CORS_ORIGIN_DEV, credentials: true, methods: 'GET,HEAD,PUT,PATCH,POST,DELETE', }))
 }
 
+import authRoutes from './src/routes/auth.routes.js'
+
 app.use(morgan("dev"));
 app.use(express.json())
 app.use('/api', routes)
+app.use('/api/auth', authRoutes)
 app.use(handleUndefinedRoutes);
 
 
