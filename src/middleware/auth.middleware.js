@@ -14,3 +14,14 @@ export const authRequired = (req, res, next) => {
         next();
     });
 };
+
+// Nuevo: Identifica al usuario si hay token, pero no bloquea la petición si no lo hay
+export const identifyUser = (req, res, next) => {
+    const { token } = req.cookies;
+    if (!token) return next();
+
+    jwt.verify(token, JWT_SECRET, (err, user) => {
+        if (!err) req.user = user;
+        next();
+    });
+};

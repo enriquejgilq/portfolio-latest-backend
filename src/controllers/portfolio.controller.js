@@ -67,10 +67,18 @@ export const getAllPortfolio = async (req, res) => {
     try {
         const { username } = req.query;
         let queryFilter = {};
+
         if (username) {
+            // Caso 1: Vista Pública
             const user = await User.findOne({ username });
             if (!user) return res.status(404).json({ message: 'User not found' });
             queryFilter.owner = user._id;
+        } else if (req.user && req.user.id) {
+            // Caso 2: Vista Dashboard (propios)
+            queryFilter.owner = req.user.id;
+        } else {
+            // Caso 3: Error
+            return res.status(400).json({ message: "Username is required or user must be logged in" });
         }
 
         const results = await Portfolio.find(queryFilter);  
@@ -99,6 +107,10 @@ export const searchPortfolio = async (req, res) => {
             const user = await User.findOne({ username });
             if (!user) return res.status(404).json({ message: 'User not found' });
             queryFilter.owner = user._id;
+        } else if (req.user && req.user.id) {
+            queryFilter.owner = req.user.id;
+        } else {
+            return res.status(400).json({ message: "Username is required or user must be logged in" });
         }
 
         const allData = await Portfolio.find(queryFilter).lean();
@@ -161,11 +173,16 @@ export const searchById = async (req, res) => {
 
 }
 export const createMultiplePortfolios = async (req, res) => {
-    const portfolios = req.body;   
+    let portfolios = req.body;   
 
     try {
+         // Soporte para creación individual (sin array)
+         if (!Array.isArray(portfolios) && portfolios.name) {
+             portfolios = [portfolios];
+         }
+
          if (!Array.isArray(portfolios) || portfolios.length === 0) {
-            return res.status(400).json({ message: 'Debe proporcionar una lista de portafolios' });
+            return res.status(400).json({ message: 'Debe proporcionar al menos un portafolio' });
         }
 
          const validPortfolios = portfolios.map((portfolio) => {
@@ -177,7 +194,8 @@ export const createMultiplePortfolios = async (req, res) => {
                 description: portfolio.description,
                 technology: portfolio.technology,
                 images: portfolio.images || [],
-                owner: req.user.id
+                works: portfolio.works || [],
+                owner: req.user.id // Siempre asignamos al usuario logueado
             };
         }).filter(Boolean);  
 
@@ -194,5 +212,40 @@ export const createMultiplePortfolios = async (req, res) => {
     } catch (error) {
         console.error('Error al crear los portafolios:', error);
         res.status(500).json({ message: 'Error al crear los portafolios' });
+    }
+};
+
+// 4. Actualizar un portafolio (Privado)
+export const updatePortfolio = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updateData = req.body;
+
+        const portfolio = await Portfolio.findOneAndUpdate(
+            { _id: id, owner: req.user.id },
+            updateData,
+            { new: true }
+        );
+
+        if (!portfolio) return res.status(404).json({ message: "Portafolio no encontrado o no tienes permiso" });
+
+        res.json({ message: "Portafolio actualizado correctamente", project: portfolio });
+    } catch (error) {
+        res.status(500).json({ message: "Error al actualizar el portafolio" });
+    }
+};
+
+// 5. Eliminar un portafolio (Privado)
+export const deletePortfolio = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const portfolio = await Portfolio.findOneAndDelete({ _id: id, owner: req.user.id });
+
+        if (!portfolio) return res.status(404).json({ message: "Portafolio no encontrado o no tienes permiso" });
+
+        res.json({ message: "Portafolio eliminado correctamente" });
+    } catch (error) {
+        res.status(500).json({ message: "Error al eliminar el portafolio" });
     }
 };

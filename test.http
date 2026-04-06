@@ -13,7 +13,8 @@ Content-Type: application/json
   "username": "{{username}}",
   "email": "demo@example.com",
   "password": "password123",
-  "layout_type": "Instagram"
+  "layout_type": "Instagram",
+  "description": "Soy un Desarrollador Backend apasionado por las APIs"
 }
 
 ### 1b. Iniciar Sesión (Se guardará la cookie automáticamente si usas REST Client)
@@ -38,7 +39,14 @@ Content-Type: application/json
 {
   "username": "demo_user_updated",
   "email": "demo_updated@example.com",
-  "layout_type": "Twitter"
+  "currentPassword": "password123",
+  "newPassword": "newPassword456",
+  "layout_type": "Twitter",
+  "socialMedia": {
+      "github": "https://github.com/tu_usuario",
+      "linkedin": "https://linkedin.com/in/tu_usuario",
+      "twitter": "https://x.com/tu_usuario"
+  }
 }
 
 
@@ -69,8 +77,20 @@ GET {{baseUrl}}/getAllPortfolio?username={{username}}
 ### 2c. Búsqueda Difusa tipo Fuse.js (Similar a Google)
 GET {{baseUrl}}/searchPortfolio?query=tienda&username={{username}}
 
-### 2d. Obtener Portafolios (Filtro normal)
+### 2d. Obtener Portfolios (Filtro normal)
 GET {{baseUrl}}/getPortfolio?query=blog&username={{username}}
+
+### 2e. Editar Portafolio Individual (Sustituye :id por el real)
+PUT {{baseUrl}}/portfolio/65f...
+Content-Type: application/json
+
+{
+    "name": "E-Commerce App PRO v2",
+    "description": "Una tienda virtual mejorada con Next.js 14"
+}
+
+### 2f. Borrar Portafolio (Sustituye :id por el real)
+DELETE {{baseUrl}}/portfolio/65f...
 
 
 ### ========================================
@@ -97,13 +117,26 @@ Content-Type: application/json
 ### 3b. Obtener Experiencias del Usuario
 GET {{baseUrl}}/getAllExperience?username={{username}}
 
+### 3c. Editar Experiencia Individual (Sustituye :id por el ID real de la experiencia)
+PUT {{baseUrl}}/experience/65f...
+Content-Type: application/json
 
-### ========================================
-### 4. VISITAS
-### ========================================
+{
+    "position": "Senior Backend Developer",
+    "location": "Madrid, España"
+}
 
-### 4a. Registrar / Obtener Visitas del Usuario
+### 3d. Borrar Experiencia (Sustituye :id por el ID real)
+DELETE {{baseUrl}}/experience/65f...
+
+
+### 4. VISITAS (Analíticas)
+
+### 4a. Registrar Visita (Aumenta el contador +1 cada vez que se llama)
 GET {{baseUrl}}/visits?username={{username}}
+
+### 4b. Consultar Estadísticas (Solo lectura, no aumenta el contador)
+GET {{baseUrl}}/visits/stats?username={{username}}
 
 
 ### ========================================

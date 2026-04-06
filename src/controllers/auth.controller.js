@@ -6,7 +6,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'supersecret';
 
 export const register = async (req, res) => {
     try {
-        const { username, email, password, layout_type } = req.body;
+        const { username, email, password, layout_type, description, socialMedia } = req.body;
         
         const userExists = await User.findOne({ $or: [{ email }, { username }] });
         if (userExists) {
@@ -19,7 +19,9 @@ export const register = async (req, res) => {
             username,
             email,
             password: passwordHash,
-            layout_type: layout_type || 'Google'
+            layout_type: layout_type || 'Google',
+            description: description || "",
+            socialMedia: socialMedia || {}
         });
 
         const savedUser = await newUser.save();
@@ -29,14 +31,17 @@ export const register = async (req, res) => {
         res.cookie('token', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            maxAge: 24 * 60 * 60 * 1000 // 1 day
         });
 
         res.status(201).json({
             id: savedUser._id,
             username: savedUser.username,
             email: savedUser.email,
-            layout_type: savedUser.layout_type
+            layout_type: savedUser.layout_type,
+            description: savedUser.description,
+            socialMedia: savedUser.socialMedia
         });
 
     } catch (error) {
@@ -66,14 +71,17 @@ export const login = async (req, res) => {
         res.cookie('token', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+            maxAge: 24 * 60 * 60 * 1000 // 1 day
         });
 
         res.json({
             id: userFound._id,
             username: userFound.username,
             email: userFound.email,
-            layout_type: userFound.layout_type
+            layout_type: userFound.layout_type,
+            description: userFound.description,
+            socialMedia: userFound.socialMedia
         });
 
     } catch (error) {
@@ -99,7 +107,9 @@ export const profile = async (req, res) => {
             id: userFound._id,
             username: userFound.username,
             email: userFound.email,
-            layout_type: userFound.layout_type
+            layout_type: userFound.layout_type,
+            description: userFound.description,
+            socialMedia: userFound.socialMedia
         });
     } catch (error) {
         res.status(500).json({ message: 'Error fetching profile' });
@@ -108,7 +118,7 @@ export const profile = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
     try {
-        const { username, email, password, layout_type } = req.body;
+        const { username, email, currentPassword, newPassword, layout_type, description, socialMedia } = req.body;
         
         const userFound = await User.findById(req.user.id);
         if (!userFound) return res.status(400).json({ message: 'User not found' });
@@ -125,13 +135,33 @@ export const updateProfile = async (req, res) => {
             userFound.email = email;
         }
 
-        if (password) {
-            const passwordHash = await bcrypt.hash(password, 10);
+        if (newPassword) {
+            console.log("Intentando cambiar contraseña...");
+            if (!currentPassword) return res.status(400).json({ message: 'Current password is required to set a new one' });
+            
+            const isMatch = await bcrypt.compare(currentPassword, userFound.password);
+            if (!isMatch) {
+                console.log("Password actual NO coincide");
+                return res.status(400).json({ message: 'Incorrect current password' });
+            }
+
+            console.log("Password actual correcta, procediendo al cambio");
+            const passwordHash = await bcrypt.hash(newPassword, 10);
             userFound.password = passwordHash;
         }
 
         if (layout_type) {
             userFound.layout_type = layout_type;
+        }
+
+        if (description !== undefined) {
+            userFound.description = description;
+            userFound.markModified('description');
+        }
+
+        if (socialMedia) {
+            userFound.socialMedia = { ...userFound.socialMedia, ...socialMedia };
+            userFound.markModified('socialMedia');
         }
         
         await userFound.save();
@@ -141,6 +171,8 @@ export const updateProfile = async (req, res) => {
             username: userFound.username,
             email: userFound.email,
             layout_type: userFound.layout_type,
+            description: userFound.description,
+            socialMedia: userFound.socialMedia,
             message: 'Profile updated successfully'
         });
     } catch (error) {
@@ -158,7 +190,9 @@ export const getPublicProfile = async (req, res) => {
 
         return res.json({
             username: userFound.username,
-            layout_type: userFound.layout_type
+            layout_type: userFound.layout_type,
+            description: userFound.description,
+            socialMedia: userFound.socialMedia
         });
     } catch (error) {
         res.status(500).json({ message: 'Error fetching public profile' });
