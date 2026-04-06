@@ -5,5 +5,5 @@ connectDB();
 
 const PORT = process.env.NODE_ENV === 'production' ? process.env.PORT : process.env.PORT_DEV;
 app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}--`);
+    console.log(`Server running in [${process.env.NODE_ENV}] mode on port ${PORT}--`);
 });

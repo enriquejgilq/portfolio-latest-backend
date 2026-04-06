@@ -5,7 +5,8 @@ const portfolioSchema = new mongoose.Schema({
     description: { type: String, required: true },
     technology: { type: [String], required: true },
     images: { type: [String], default: [] },
-    works: { type: [String], default: [] }
+    works: { type: [String], default: [] },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
 });
 
 const Portfolio = mongoose.model('Portfolio', portfolioSchema);
